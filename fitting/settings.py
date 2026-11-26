@@ -97,6 +97,7 @@ class Settings:
         self.overwrite: bool = cfg["run"]["overwrite"]
 
         self.cov_mode: str = cfg["fit"]["cov_mode"]
+        self.hartlap: bool = cfg["fit"].get("hartlap", False)
         self.observables: list = cfg["fit"]["observables"]
         self.models: list = cfg["fit"]["models"]
         self.pos_dist: str = cfg["fit"]["pos_dist"]

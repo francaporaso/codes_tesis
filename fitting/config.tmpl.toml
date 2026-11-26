@@ -76,8 +76,12 @@ sample = ''
 
 # ===================================================================
 [fit]
-cov_mode = 'full' # full or diag 
-observables = ['sigma'] # sigma | delta_sigma | kappa
+cov_mode = 'full' # full | diag | block (block only for 'joint': no Sigma-DSigma_t cross covariance)
+# Hartlap correction (Njk-p-2)/(Njk-1) to the inverse covariance (only for full).
+# NOTE: unclear if it applies to jackknife covariances, revisit before turning it on
+hartlap = false
+# 'joint' fits Sigma and DSigma_t together with their full jackknife covariance
+observables = ['sigma'] # sigma | delta_sigma | kappa | joint
 # see models.py for options
 models = ['mLW'] # HSW | mLW | TH | P13
 # discard first % of iterations for parameter estimation

@@ -9,6 +9,17 @@ def chi2_red(data, model, invC, ndof):
     d = (data-model)
     return np.sum(np.dot(d, np.dot(invC,d)))/ndof
 
+def cov_matrix(array):
+    """Jackknife covariance of K samples (rows of `array`)"""
+    K = len(array)
+    dif = array - np.average(array, axis=0)
+    return (K - 1) / K * (dif.T @ dif)
+
+def normalize_cov(cov):
+    """Correlation matrix of a covariance matrix"""
+    sigma = np.sqrt(np.diag(cov))
+    return cov / np.outer(sigma, sigma)
+
 def make_pos_gaussian(init_guess, NWALKERS, seed=0):
     rng = np.random.default_rng(seed)
     nparam = len(init_guess)

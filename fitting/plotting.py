@@ -6,6 +6,18 @@ from getdist import MCSamples
 
 
 def plot_profile(L, theta, color="k"):
+    if hasattr(L, "slices"):  # JointLikelihood: one panel per profile
+        fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+        err = np.sqrt(np.diag(L.cov))
+        pred = L.predict(theta)
+        for ax, s, label in zip(axes, L.slices, (r"$\Sigma$", r"$\Delta\Sigma_t$")):
+            ax.errorbar(L.R, L.ydata[s], err[s], fmt=".k", capsize=2)
+            ax.plot(L.R, pred[s], color)
+            ax.set_xlabel("R")
+            ax.set_ylabel(label)
+        fig.tight_layout()
+        return fig
+
     fig, ax = plt.subplots(1, 1)
     ax.errorbar(L.R, L.ydata, np.sqrt(np.diag(L.cov)), fmt=".k", capsize=2)
     ax.plot(L.R, L.predict(theta), color)

@@ -13,7 +13,7 @@ from collections import defaultdict
 
 from fitting.settings import Settings, FileClassifier
 from fitting.constants import get_cosmo
-from fitting.inference import Likelihood
+from fitting.inference import Likelihood, JointLikelihood
 from fitting.io import read_dataprofile_fits
 from fitting.models import models_dict, default_limits, default_guess
 from fitting.utilfuncs import (
@@ -22,6 +22,7 @@ from fitting.utilfuncs import (
     get_fitted_params,
     validate_pos,
     make_pos,
+    normalize_cov,
 )
 from fitting.plotting import plot_chains, plot_corner, plot_profile
 
@@ -48,21 +49,34 @@ def run_emcee(
     guess: dict,
     pos_dist: str,
     seed: int,
+    hartlap: bool = False,
 ):
 
     group_name = f"emcee/{model_name}/{observable}/{cov_mode}"
     assert check_group_exists(save_filename, group_name, overwrite)
 
     data = read_dataprofile_fits(filename=data_filename)
+    model = models_dict[model_name](cosmo, data.redshift)
 
-    L = Likelihood(
-        data=data,
-        model=models_dict[model_name](cosmo, data.redshift),
-        param_limits=limits,
-        fixed_params=fixed,
-        observable=observable,
-        cov_mode=cov_mode,
-    )
+    if observable == "joint":
+        L = JointLikelihood(
+            data=data,
+            model=model,
+            param_limits=limits,
+            fixed_params=fixed,
+            cov_mode=cov_mode,
+            hartlap=hartlap,
+        )
+    else:
+        L = Likelihood(
+            data=data,
+            model=model,
+            param_limits=limits,
+            fixed_params=fixed,
+            observable=observable,
+            cov_mode=cov_mode,
+            hartlap=hartlap,
+        )
 
     init_guess = [guess[p] for p in L.param_name]
     init_pos = make_pos(
@@ -102,6 +116,12 @@ def main():
     args = parser.parse_args()
 
     cfg = Settings(args.config)
+
+    if cfg.cov_mode == "block" and cfg.observables != ["joint"]:
+        raise ValueError(
+            "cov_mode 'block' only exists for the 'joint' observable, "
+            f"got observables={cfg.observables}"
+        )
 
     # get files with label inside folder
     files_list = []
@@ -179,6 +199,7 @@ def main():
                             guess=guess,
                             pos_dist=cfg.pos_dist,
                             seed=cfg.seed,
+                            hartlap=cfg.hartlap,
                         )
 
                         discard = int(cfg.nit * cfg.discardp)
@@ -186,7 +207,10 @@ def main():
                             sampler.get_chain(discard=discard), L.param_name
                         )
                         theta_fit = [fitpar[k] for k in L.param_name]
-                        chi2 = L.chi2_red(theta_fit)
+                        chi2_red = L.chi2_red(theta_fit)
+                        chi2_red_blocks = (
+                            L.chi2_red_blocks(theta_fit) if obs == "joint" else {}
+                        )
 
                         print(" Fitted params:")
                         for (key, value), e in zip(fitpar.items(), errpar.values()):
@@ -195,7 +219,9 @@ def main():
                             )
                         for key, value in L.fixed.items():
                             print(f"    > {key} = {value:.4g} (fixed)")
-                        print(f"    > chi2_red = {chi2:4g}")
+                        print(f"    > chi2_red = {chi2_red:.4g} (ndof = {L.ndof})")
+                        for key, value in chi2_red_blocks.items():
+                            print(f"    > chi2_red_{key} = {value:.4g}")
 
                         with h5py.File(chain_filename, "a") as f:
                             group_path = f"fitedparams/{model}/{obs}/{cfg.cov_mode}"
@@ -206,7 +232,15 @@ def main():
 
                             grp = f.create_group(group_path)
 
-                            grp.attrs["chi2_red"] = chi2
+                            grp.attrs["chi2_red"] = chi2_red
+                            grp.attrs["ndof"] = L.ndof
+                            grp.attrs["hartlap"] = cfg.hartlap
+                            for key, value in chi2_red_blocks.items():
+                                grp.attrs[f"chi2_red_{key}"] = value
+
+                            if obs == "joint":
+                                grp.create_dataset("cov", data=L.cov)
+                                grp.create_dataset("corr", data=normalize_cov(L.cov))
 
                             for pname in L.param_name:
                                 grp.attrs[f"{pname}_median"] = fitpar[pname]

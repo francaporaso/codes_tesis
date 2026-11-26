@@ -18,6 +18,36 @@ class DataProfile:
     covDSt: np.ndarray = None
     covDSx: np.ndarray = None
     covK: np.ndarray = None
+    jack_Sigma: np.ndarray = None
+    jack_DSigma_t: np.ndarray = None
+    jack_DSigma_x: np.ndarray = None
+
+    def joint(self):
+        """Stacked (Sigma, DSigma_t) data vector and its jackknife samples.
+
+        Returns x of shape (2*NBINS,) and jk of shape (Njk, 2*NBINS). Both
+        profiles are computed in the same stack, so row k of the two jackknife
+        arrays must be the same region: this is checked through their shapes
+        and the Njk of the header.
+        """
+        if self.Sigma is None or self.DSigma_t is None:
+            raise ValueError("joint fit needs both Sigma and DSigma_t")
+        if self.jack_Sigma is None or self.jack_DSigma_t is None:
+            raise ValueError(
+                "joint fit needs the jackknife profiles (HDUs jack_Sigma and "
+                "jack_DSigma_t) in the data file"
+            )
+
+        nbins = len(self.R)
+        expected = (int(self.Njk), nbins)
+        for name in ("jack_Sigma", "jack_DSigma_t"):
+            shape = getattr(self, name).shape
+            if shape != expected:
+                raise ValueError(f"{name} has shape {shape}, expected {expected}")
+
+        x = np.concatenate([self.Sigma, self.DSigma_t])
+        jk = np.hstack([self.jack_Sigma, self.jack_DSigma_t])
+        return x, jk
 
     def get(self, observable):
         if observable == "sigma":
@@ -54,8 +84,16 @@ def read_dataprofile_fits(filename, binning="lin", **kwargs):
             covS=f["cov_sigma"].data,
             covDSt=f["cov_dsigma_t"].data,
             covDSx=f["cov_dsigma_x"].data,
+            jack_Sigma=_read_hdu(f, "jack_sigma"),
+            jack_DSigma_t=_read_hdu(f, "jack_dsigma_t"),
+            jack_DSigma_x=_read_hdu(f, "jack_dsigma_x"),
         )
     return data
+
+
+def _read_hdu(f, name):
+    # HDU names are case-insensitive; older files do not have the jackknife HDUs
+    return f[name].data if name in f else None
 
 
 def save_chains_h5():
