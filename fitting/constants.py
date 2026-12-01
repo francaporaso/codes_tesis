@@ -15,7 +15,6 @@ SC_CONSTANT: float = (
     (c.value**2.0 / (4.0 * np.pi * G.value)) * (pc.value / M_sun.value) * 1e-6
 )
 
-
 def get_cosmo(
     model="lcdm",
     h=1.0,
@@ -70,7 +69,7 @@ def get_cosmo(
 def rho_mean(cosmo, z):
     """densidad media en Msun/(pc**2 Mpc)"""
     p_cr0 = cosmo.critical_density(0).to("Msun/(pc**2 Mpc)").value
-    a = cosmo.scale_factor(z)
+    a = cosmo.scale_factor(z).value
     out = p_cr0 * cosmo.Om0 / a**3
     return out
 
