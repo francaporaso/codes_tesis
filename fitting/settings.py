@@ -82,7 +82,9 @@ class Settings:
             "sample": cfg["chain"]["sample"],
         }
 
-        self.cosmo = get_cosmo(**parse_cosmoargs(cfg["cosmology"]))
+        # kept to save it with the fits, so a result file can rebuild the cosmology
+        self.cosmo_params: dict = parse_cosmoargs(cfg["cosmology"])
+        self.cosmo = get_cosmo(**self.cosmo_params)
 
         # self.rv_ranges: list[str] = cfg["data"]["rv_ranges"]
         # self.z_ranges: list[str] = cfg["data"]["z_ranges"]

@@ -47,6 +47,7 @@ class Likelihood:
     ):
 
         self.R = data.R
+        self.redshift = data.redshift
         self.hartlap = hartlap
 
         try:
@@ -145,6 +146,7 @@ class JointLikelihood(Likelihood):
             raise ValueError(f"cov_mode must be one of {self.COV_MODES}, got {cov_mode!r}")
 
         self.R = data.R
+        self.redshift = data.redshift
         self.nR = len(self.R)
         self.hartlap = hartlap
         self.cov_mode = cov_mode

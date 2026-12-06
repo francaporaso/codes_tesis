@@ -2,6 +2,7 @@ import os
 
 os.environ["OMP_NUM_THREADS"] = "1"
 
+import json
 from multiprocessing import Pool
 from argparse import ArgumentParser
 import emcee
@@ -29,7 +30,6 @@ from fitting.plotting import plot_chains, plot_corner, plot_profile
 
 def nested_dict():
     return defaultdict(nested_dict)
-
 
 def run_emcee(
     cosmo,
@@ -169,8 +169,14 @@ def main():
                         print(f"\n [{i}/{Total}]")
 
                         # data_filename = f"{cfg.data['folder']}{cfg.data['prefix']}_Rv{rv}_z{redshift}_type{vt}_bin{cfg.binning}_map.fits"
+                        # rv and redshift already carry their 'Rv'/'z' prefix
+                        chain_name = "_".join(
+                            s
+                            for s in ("fitting", cfg.chain["sample"], rv, redshift, f"type{vt}")
+                            if s
+                        )
                         chain_filename = Path(
-                            f"{cfg.chain['folder']}fitting_{cfg.chain['sample']}_Rv{rv}_z{redshift}_type{vt}.hdf5"
+                            f"{cfg.chain['folder']}{chain_name}.hdf5"
                         ).expanduser()
 
                         print(" " + "-" * 25)
@@ -235,6 +241,22 @@ def main():
                             grp.attrs["chi2_red"] = chi2_red
                             grp.attrs["ndof"] = L.ndof
                             grp.attrs["hartlap"] = cfg.hartlap
+
+                            # settings, to rebuild the likelihood from the file
+                            grp.attrs["data_filename"] = str(
+                                Path(p[rv][redshift][vt]).resolve()
+                            )
+                            grp.attrs["redshift"] = L.redshift
+                            grp.attrs["model_name"] = model
+                            grp.attrs["observable"] = obs
+                            grp.attrs["cov_mode"] = cfg.cov_mode
+                            grp.attrs["param_names"] = np.array(L.param_name, dtype="S")
+                            grp.attrs["cosmo_params"] = json.dumps(cfg.cosmo_params)
+                            grp.attrs["nit"] = cfg.nit
+                            grp.attrs["nwalkers"] = cfg.nwalkers
+                            grp.attrs["burn_in"] = cfg.burn_in
+                            grp.attrs["discard"] = discard
+                            grp.attrs["seed"] = cfg.seed
                             for key, value in chi2_red_blocks.items():
                                 grp.attrs[f"chi2_red_{key}"] = value
 
