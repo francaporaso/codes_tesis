@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -e
+
+file="$1"
+
+if [[ -z "$file" || ! -f "$file" ]]; then
+    echo "Usage: $0 <path/to/file.h5>" >&2
+    exit 1
+fi
+
+tmpfile="${file%.*}-tmp.${file##*.}"
+trap 'rm -f "$tmpfile"' EXIT
+
+# 1. Get original file size in bytes
+before_bytes=$(wc -c < "$file")
+
+# 2. Repack into the temporary file
+h5repack -f GZIP=6 "$file" "$tmpfile"
+
+# 3. Get repacked file size in bytes and overwrite original
+after_bytes=$(wc -c < "$tmpfile")
+mv "$tmpfile" "$file"
+
+# 4. Calculate difference and format output
+saved_bytes=$((before_bytes - after_bytes))
+
+if (( saved_bytes >= 0 )); then
+    formatted_saved=$(numfmt --to=iec-i --suffix=B "$saved_bytes")
+    pct=$(awk "BEGIN {printf \"%.1f\", ($saved_bytes / $before_bytes) * 100}")
+    echo "Success: Freed $formatted_saved ($pct% reduction)"
+else
+    # Handle edge cases where GZIP overhead slightly increases tiny files
+    added_bytes=$(( -saved_bytes ))
+    formatted_added=$(numfmt --to=iec-i --suffix=B "$added_bytes")
+    echo "Notice: File grew by $formatted_added (already compressed or too small)"
+fi
+
