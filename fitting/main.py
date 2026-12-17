@@ -168,7 +168,7 @@ def main():
                         i += 1
                         print(f"\n [{i}/{Total}]")
 
-                        # data_filename = f"{cfg.data['folder']}{cfg.data['prefix']}_Rv{rv}_z{redshift}_type{vt}_bin{cfg.binning}_map.fits"
+                        print(f"Fitting {p[rv][redshift][vt]}")
                         # rv and redshift already carry their 'Rv'/'z' prefix
                         chain_name = "_".join(
                             s
