@@ -60,7 +60,15 @@ m_nu = 0.0
 # ===================================================================
 [data]
 folder = 'lensing/results/'
+# Profiles to fit: give ONE of `label` or `files` (both, or none, is an error).
+# `--files a.fits b.fits` on the command line replaces either one.
+# label: every file of `folder` (and its subfolders) with this text in its name
 label = 'GR_thr09_quantile031126' ## identifier of the run set
+# files: explicit list of names, relative to `folder` or absolute paths
+# files = [
+#     'lensing_GR_thr09_quantile031126_N15_Rv13-30_z010-035_typeR_binlin_map.fits',
+#     '/other/folder/lensing_MG_thr09_quantile031126_N15_Rv13-30_z010-035_typeR_binlin_map.fits',
+# ]
 
 #rv_ranges = ['10-50']
 #z_ranges = ['020-040']

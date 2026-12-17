@@ -112,6 +112,15 @@ def check_output_exists(output_file, overwrite=False):
             #os.remove(output_file)
     return True
 
+def warn_if_chain_exists(filename, group_path):
+    """prints a warning if the chain file is already there: the fit is added to it, and
+    replaces the group `group_path` if it exists (see `check_group_exists`)"""
+    if os.path.exists(filename):
+        print(
+            f' !!! WARNING: {filename} exists: adding/overwriting group {group_path}',
+            flush=True,
+        )
+
 def check_group_exists(filename, path, overwrite, repack=False, compression='GZIP=4'):
     '''
     checks for existence of file and the group in it. 
