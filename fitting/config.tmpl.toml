@@ -70,10 +70,6 @@ label = 'GR_thr09_quantile031126' ## identifier of the run set
 #     '/other/folder/lensing_MG_thr09_quantile031126_N15_Rv13-30_z010-035_typeR_binlin_map.fits',
 # ]
 
-#rv_ranges = ['10-50']
-#z_ranges = ['020-040']
-#voidtypes = ['S'] # ['mixed', 'S', 'R']
-#binning = 'lin' # | 'log'
 # ===================================================================
 
 # ===================================================================
@@ -97,7 +93,6 @@ discardp = 0.4
 # distribution to draw init pos and seed for rands
 pos_dist = 'gaussian' # | gaussian or uniform
 seed = 0
-do_fixparams = True # use the fixed param table
 
 # ----------------
 # move of the chains -- see emcee.readthedocs.io/en/stable/tutorials/moves/#moves
